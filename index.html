@@ -205,6 +205,29 @@ main{padding-top:14px;padding-bottom:calc(90px + var(--sab))}
 .acts a.sendbtn{min-height:46px;border-radius:9px;font-weight:800;font-size:14px;letter-spacing:.02em;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px;text-decoration:none;-webkit-user-select:none;user-select:none}
 .acts a.sendbtn svg{width:19px;height:19px;flex:none}
 .acts a.sendbtn.off{opacity:.45;pointer-events:none}
+.acts a.sendbtn.prep{opacity:.7}
+.shv{max-width:640px}
+.shh small{display:block;font-family:var(--f-band);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold1)}
+.shh h4{margin:4px 40px 4px 0;font-family:var(--f-band);font-weight:500;font-size:26px;line-height:1.1;color:var(--navy)}
+.shh p{margin:0;font-size:13px;color:var(--muted)}
+.shh p b{color:var(--ink)}
+.sht{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 0}
+.sht div{background:var(--soft);border-radius:8px;padding:8px 10px;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.sht b{display:block;font-size:20px;letter-spacing:0;color:var(--ink)}
+.sho{margin:10px 0 0;font-size:13px;color:var(--ink2)}
+.sha{display:flex;gap:8px;margin:14px 0 0}
+.sha button{flex:1;min-height:46px;border:0;border-radius:9px;font:inherit;font-weight:800;font-size:14px;color:#fff;cursor:pointer}
+.sha .b-pdf{background:var(--red)}
+.sha .b-wa{background:#25d366;color:#08331a}
+.shl{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid var(--line)}
+.shl li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.shl img,.shl i{flex:none;width:46px;height:46px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:6px}
+.shl li>div{flex:1;min-width:0}
+.shl .pill{display:inline-block;font-size:11px;font-weight:800;padding:2px 9px;border-radius:10px;background:var(--gold);color:var(--goldink)}
+.shl li b{display:block;margin-top:3px;font-size:13px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shl em{flex:none;font-style:normal;text-align:right;font-weight:800;font-size:13px;color:var(--ink)}
+.shl em small{display:block;font-weight:500;font-size:11.5px;color:var(--muted)}
+.shf{margin:12px 0 0;font-size:11px;color:var(--muted)}
 .mailalt{font-size:11.5px;color:var(--muted);text-align:center;margin-top:-2px}
 .mailalt a{color:var(--navy);font-weight:700}
 .mailalt.off{display:none}
@@ -1392,27 +1415,28 @@ function toJpeg(src, max) {
     im.onerror = () => res(null); im.src = src;
   });
 }
-const pdfName = () => {
-  const d = new Date(), z = n => String(n).padStart(2, '0');
-  const cli = (meta.cli || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40);
-  if (meta.num) return `Pedido ${numTxt('-')}.pdf`;
+const numOf = (m, sep) => m.num ? `#${String(m.num).padStart(4, '0')}${sep}${z2(m.mes)}${sep}${m.anio}` : '';
+const pdfName = (m = meta, d = new Date()) => {
+  const z1 = 0, z = n => String(n).padStart(2, '0');
+  const cli = (m.cli || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40);
+  if (m.num) return `Pedido ${numOf(m, '-')}.pdf`;
   return `Pedido_RCA_${cli ? cli + '_' : ''}${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}.pdf`;
 };
-async function buildPdf() {
+async function buildPdf(o = order, m = meta, when = new Date()) {
   const {jsPDF} = window.jspdf;
   const doc = new jsPDF({unit: 'mm', format: 'a4'});
   const W = 210, H = 297, M = 14, NAVY = [12, 19, 34], GOLD = [216, 176, 98], INK = [46, 43, 44], MUT = [119, 120, 123], RED = [186, 12, 47];
-  const codes = Object.keys(order);
+  const codes = Object.keys(o);
   const logo = await toJpeg(BRAND.logo, 300);
   const thumbs = await Promise.all(codes.map(c => { const it = ITEMS.get(c); return it.img && IMG[it.img] ? toJpeg(imgSrc(it.img), 220) : null; }));
-  const fecha = new Date().toLocaleDateString('es-PA', {day: '2-digit', month: 'long', year: 'numeric'});
+  const fecha = when.toLocaleDateString('es-PA', {day: '2-digit', month: 'long', year: 'numeric'});
   let page = 1;
   const header = () => {
     doc.setFillColor(...NAVY); doc.rect(0, 0, W, 30, 'F');
     doc.setFillColor(...GOLD); doc.rect(0, 30, W, 1.4, 'F');
     if (logo) doc.addImage(logo.d, 'JPEG', M, 8, 21, 21 * logo.h / logo.w);
     doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(15);
-    doc.text(meta.num ? 'PEDIDO ' + numTxt(' / ') : 'PEDIDO', M + 27, 15);
+    doc.text(m.num ? 'PEDIDO ' + numOf(m, ' / ') : 'PEDIDO', M + 27, 15);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(200, 206, 218);
     doc.text('Catálogo de Iluminación y Productos Smart 2026', M + 27, 21);
     doc.setTextColor(243, 220, 156); doc.setFontSize(9.5); doc.text(fecha, W - M, 15, {align: 'right'});
@@ -1435,16 +1459,16 @@ async function buildPdf() {
   header();
   let y = 40;
   doc.setTextColor(...INK); doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
-  if (meta.cli) { doc.text('Cliente:', M, y); doc.setFont('helvetica', 'normal'); doc.text(meta.cli, M + 16, y); y += 6; }
-  if (meta.obs) {
+  if (m.cli) { doc.text('Cliente:', M, y); doc.setFont('helvetica', 'normal'); doc.text(m.cli, M + 16, y); y += 6; }
+  if (m.obs) {
     doc.setFont('helvetica', 'bold'); doc.text('Observaciones:', M, y); doc.setFont('helvetica', 'normal');
-    const l = doc.splitTextToSize(meta.obs, W - 2 * M - 28); doc.text(l, M + 28, y); y += 5 * l.length + 1;
+    const l = doc.splitTextToSize(m.obs, W - 2 * M - 28); doc.text(l, M + 28, y); y += 5 * l.length + 1;
   }
   y = thead(y + 2);
   let tb = 0, tu = 0;
   const RH = 17;
   codes.forEach((c, n) => {
-    const it = ITEMS.get(c), q = order[c], bx = q / it.emp; tb += bx; tu += q;
+    const it = ITEMS.get(c), q = o[c], bx = q / it.emp; tb += bx; tu += q;
     if (y + RH > H - 34) { footer(); doc.addPage(); page++; header(); y = thead(40); }
     const t = thumbs[n];
     if (t) { const sc = Math.min(14 / t.w, 14 / t.h); doc.addImage(t.d, 'JPEG', cols.img + (14 - t.w * sc) / 2, y + 1.5 + (14 - t.h * sc) / 2, t.w * sc, t.h * sc); }
@@ -1473,7 +1497,7 @@ async function buildPdf() {
   doc.text(fmt(tb) + ' cajas', cols.box - 2, y + 7.8, {align: 'right'});
   doc.setTextColor(243, 220, 156); doc.setFont('helvetica', 'bold'); doc.text(fmt(tu) + ' u', cols.units - 4, y + 7.8, {align: 'right'});
   footer();
-  return new File([doc.output('blob')], pdfName(), {type: 'application/pdf'});
+  return new File([doc.output('blob')], pdfName(m, when), {type: 'application/pdf'});
 }
 let pdfCache = null, pdfKey = '', pdfBusy = null;
 const orderKey = () => JSON.stringify([order, meta]);
@@ -1493,7 +1517,13 @@ function loadJsPdf() {
     const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'; sc.onload = sc.onerror = () => res(); document.head.appendChild(sc);
   });
 }
-let warm; function warmPdf() { clearTimeout(warm); warm = setTimeout(() => { if (Object.keys(order).length && $('drawer').classList.contains('on')) loadJsPdf().then(() => window.jspdf && getPdf().catch(() => {})); }, 350); }
+const pdfReady = () => !!(pdfCache && pdfKey === orderKey());
+function pdfUi() {
+  try { if (!FILE_SHARE) return; } catch (e) { return; }   // FILE_SHARE se declara más abajo
+  const on = Object.keys(order).length > 0, ok = pdfReady();
+  [['pdfWa', 'Enviar PDF por WhatsApp'], ['pdfMail', 'Enviar PDF por correo']].forEach(([id, t]) => { const el = $(id); el.classList.toggle('prep', on && !ok); el.lastChild.textContent = on && !ok ? 'Preparando PDF…' : t; });
+}
+let warm; function warmPdf() { clearTimeout(warm); pdfUi(); warm = setTimeout(() => { if (Object.keys(order).length) loadJsPdf().then(() => window.jspdf && getPdf().then(pdfUi, pdfUi)); }, 300); }
 function noteHtml(h) { $('note').innerHTML = h; clearTimeout(note.t); note.t = setTimeout(() => $('note').textContent = '', 15000); }
 async function savePdf(file) {
   if (downloads) {
@@ -1509,12 +1539,9 @@ const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform
 const canShareFile = f => { try { return !!(navigator.share && navigator.canShare && navigator.canShare({files: [f]})); } catch (e) { return false; } };
 const resumenTxt = () => `Pedido ${numTxt(' / ')} RCA Iluminación${meta.cli ? ' · ' + meta.cli : ''}`.replace('Pedido  ', 'Pedido ');
 function fallbackShare(file, kind) {
-  return savePdf(file).then(ok => {
-    if (!ok) return;
-    const txt = encodeURIComponent(resumenTxt() + ' — te adjunto el PDF del pedido.');
-    if (kind === 'wa') noteHtml(`PDF descargado. <a href="https://wa.me/?text=${txt}" target="_blank" rel="noopener">Abrir WhatsApp</a> y adjunta <b>${esc(file.name)}</b>.`);
-    else noteHtml(`PDF descargado. <a href="mailto:?subject=${encodeURIComponent(resumenTxt())}&body=${txt}">Abrir correo</a> y adjunta <b>${esc(file.name)}</b>.`);
-  });
+  const href = kind === 'wa' ? $('pdfWa').href : $('pdfMail').href;
+  noteHtml(`<a href="${esc(href)}" ${kind === 'wa' ? 'target="_blank" rel="noopener"' : ''}>${kind === 'wa' ? 'Enviar por WhatsApp' : 'Enviar por correo'} con el link del PDF</a>`);
+  return Promise.resolve();
 }
 // navigator.share se llama en el mismo toque (iOS y Android exigen el gesto del usuario);
 // solo se comparte el archivo: con texto adjunto, WhatsApp en iOS a veces descarta el PDF.
@@ -1523,7 +1550,7 @@ function doShare(file, kind) {
     () => note(kind === 'wa' ? 'PDF enviado a WhatsApp.' : 'PDF listo en tu correo.'),
     e => {
       if (e && e.name === 'AbortError') return;
-      if (e && e.name === 'NotAllowedError') { note('El PDF ya está listo: toca el botón otra vez para compartir.'); return; }
+      if (e && e.name === 'NotAllowedError') { pdfUi(); note('El PDF ya está listo: toca el botón otra vez para enviarlo.'); return; }
       return fallbackShare(file, kind);
     });
 }
@@ -1541,7 +1568,17 @@ function sharePdf(kind) {
     if (canShareFile(file)) return doShare(file, kind);
     return fallbackShare(file, kind);
   }).catch(() => note('No se pudo generar el PDF.'))
-    .finally(() => { btn.disabled = !Object.keys(order).length; btn.classList.remove('busy'); });
+    .finally(() => { btn.disabled = !Object.keys(order).length; btn.classList.remove('busy'); pdfUi(); });
+}
+/* --------- link del pedido: abre el mismo pedido y su PDF en cualquier teléfono o computadora --------- */
+const CAT_URL = 'https://caibolivia2025.github.io/catalogo-iluminacion-rca/';
+function pedidoLink() {
+  const d = new Date();
+  let h = 'pedido=' + encodeURIComponent(Object.keys(order).map(c => c + '*' + order[c] / ITEMS.get(c).emp).join(',')) + '&f=' + d.getFullYear() + z2(d.getMonth() + 1) + z2(d.getDate());
+  if (meta.num) h += `&n=${meta.num}-${meta.mes}-${meta.anio}`;
+  if (meta.cli) h += '&c=' + encodeURIComponent(meta.cli.slice(0, 60));
+  if (meta.obs) h += '&o=' + encodeURIComponent(meta.obs.slice(0, 300));
+  return CAT_URL + '#' + h;
 }
 /* --------- enviar el resumen como texto: WhatsApp y correo, sin descargar nada --------- */
 function sendSummary(wa) {
@@ -1551,9 +1588,10 @@ function sendSummary(wa) {
   const head = `${B('PEDIDO RCA ILUMINACIÓN ' + numTxt(' / '))} · ${d}` + (meta.cli ? `\nCliente: ${meta.cli}` : '');
   const foot = `${B('Total:')} ${codes.length} referencia${codes.length === 1 ? '' : 's'} · ${fmt(bx)} caja${bx === 1 ? '' : 's'} · ${fmt(u)} unidades` + (meta.obs ? `\nObservaciones: ${meta.obs}` : '');
   // los enlaces de correo tienen límite de largo: si el pedido es muy grande se resume
-  const max = wa ? 6000 : 1600; let body = lines.join('\n'), cut = 0;
-  while (head.length + body.length + foot.length > max && lines.length - cut > 1) { cut++; body = lines.slice(0, lines.length - cut).join('\n') + `\n… y ${cut} referencia${cut === 1 ? '' : 's'} más (descarga el PDF para el detalle completo)`; }
-  return `${head}\n\n${body}\n\n${foot}`;
+  const link = `${B('📄 Ver y descargar el PDF del pedido:')}\n${pedidoLink()}`;
+  const max = wa ? 6000 : 1900; let body = lines.join('\n'), cut = 0;
+  while (head.length + link.length + body.length + foot.length > max && lines.length - cut > 1) { cut++; body = lines.slice(0, lines.length - cut).join('\n') + `\n… y ${cut} referencia${cut === 1 ? '' : 's'} más (detalle completo en el PDF)`; }
+  return `${head}\n\n${link}\n\n${body}\n\n${foot}`;
 }
 function sendLinks() {
   const on = Object.keys(order).length > 0;
@@ -1575,21 +1613,17 @@ function copyQuiet(txt) {
 /* Enviar el PDF por WhatsApp o correo sin guardarlo: el menú de compartir del teléfono (o del computador)
    recibe el archivo directo. Donde el navegador no comparte archivos, se envía el resumen como texto. */
 const FILE_SHARE = (() => { try { return !!(navigator.share && navigator.canShare && navigator.canShare({files: [new File(['%PDF'], 'pedido.pdf', {type: 'application/pdf'})]})); } catch (e) { return false; } })();
-if (FILE_SHARE) {
-  $('pdfWa').lastChild.textContent = 'Enviar PDF por WhatsApp';
-  $('pdfMail').lastChild.textContent = 'Enviar PDF por correo';
-  $('mailAlt').hidden = true;
-}
+if (FILE_SHARE) { $('mailAlt').hidden = true; pdfUi(); warmPdf(); }
 $('pdfWa').addEventListener('click', e => {
   if (!Object.keys(order).length) { e.preventDefault(); return; }
-  if (FILE_SHARE) { e.preventDefault(); note('En el menú, elige WhatsApp y el contacto.'); sharePdf('wa'); return; }
+  if (FILE_SHARE) { e.preventDefault(); if (pdfReady()) note('En el menú, elige WhatsApp y el contacto.'); sharePdf('wa'); return; }
   T('pdf', null, 'WhatsApp', Object.keys(order).length);
   const ok = copyQuiet(sendSummary(true));
   note(ok ? 'Elige el contacto en WhatsApp. Si no se abre, el pedido ya quedó copiado: pégalo en el chat.' : 'Elige el contacto en WhatsApp y envía el pedido.');
 });
 $('pdfMail').addEventListener('click', e => {
   if (!Object.keys(order).length) { e.preventDefault(); return; }
-  if (FILE_SHARE) { e.preventDefault(); note('En el menú, elige tu app de correo.'); sharePdf('mail'); return; }
+  if (FILE_SHARE) { e.preventDefault(); if (pdfReady()) note('En el menú, elige tu app de correo.'); sharePdf('mail'); return; }
   T('pdf', null, 'Correo', Object.keys(order).length);
   const ok = copyQuiet(sendSummary(false));
   if (ok) note('Si el correo no se abre, el pedido ya quedó copiado: pégalo en un correo nuevo.');
@@ -1603,6 +1637,41 @@ $('clear').onclick = () => {
   c.onclick = e => { const k = e.target.dataset.k; if (!k) return; if (k === 'si') { const codes = Object.keys(order); order = {}; save(); codes.forEach(refreshCode); drawLines(); badge(); } c.remove(); };
   acts.appendChild(c);
 };
+
+/* --------- pedido recibido por link: muestra el pedido y su PDF sin tocar el carrito de quien lo abre --------- */
+function openShared() {
+  if (!/^#pedido=/.test(location.hash)) return;
+  const p = new URLSearchParams(location.hash.slice(1)), o = {};
+  (p.get('pedido') || '').split(',').forEach(x => { const [c, b] = x.split('*'), it = ITEMS.get(c), n = Math.round(parseFloat(b)); if (it && n > 0 && n < 100000) o[c] = n * it.emp; });
+  const codes = Object.keys(o); if (!codes.length) return;
+  const m = {cli: (p.get('c') || '').slice(0, 60), obs: (p.get('o') || '').slice(0, 300)};
+  const nm = (p.get('n') || '').split('-').map(Number); if (nm[0] > 0 && nm[1] >= 1 && nm[1] <= 12 && nm[2] > 2000) { m.num = nm[0]; m.mes = nm[1]; m.anio = nm[2]; }
+  const f = p.get('f') || '', when = /^\d{8}$/.test(f) ? new Date(+f.slice(0, 4), +f.slice(4, 6) - 1, +f.slice(6, 8)) : new Date();
+  let bx = 0, u = 0, file = null;
+  const rows = codes.map(c => { const it = ITEMS.get(c), b = o[c] / it.emp; bx += b; u += o[c];
+    return `<li>${it.img && IMG[it.img] ? `<img src="${imgSrc(it.img)}" alt="">` : '<i></i>'}<div><span class="pill">${esc(c)}</span><b>${esc(it.name)}</b></div><em>${fmt(b)} caja${b === 1 ? '' : 's'}<small>${fmt(o[c])} u</small></em></li>`; }).join('');
+  $('modalRoot').innerHTML = `<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Pedido recibido"><div class="sheet shv">
+    <button class="x" id="mx" aria-label="Cerrar">×</button>
+    <div class="shh"><small>Pedido recibido</small><h4>${m.num ? 'Pedido ' + esc(numOf(m, ' / ')) : 'Pedido RCA Iluminación'}</h4><p>${m.cli ? 'Cliente: <b>' + esc(m.cli) + '</b> · ' : ''}${esc(when.toLocaleDateString('es-PA', {day: '2-digit', month: 'long', year: 'numeric'}))}</p></div>
+    <div class="sht"><div>Referencias<b>${codes.length}</b></div><div>Cajas<b>${fmt(bx)}</b></div><div>Unidades<b>${fmt(u)}</b></div></div>
+    ${m.obs ? `<p class="sho"><b>Observaciones:</b> ${esc(m.obs)}</p>` : ''}
+    <div class="sha"><button class="b-pdf" id="shDl">Descargar PDF</button>${FILE_SHARE ? '<button class="b-wa" id="shSh">Compartir PDF</button>' : ''}</div>
+    <ul class="shl">${rows}</ul>
+    <p class="shf">Pedido sujeto a confirmación por tu asesor comercial · Venta por caja cerrada.</p>
+  </div></div>`;
+  const md = $('modal');
+  md.addEventListener('click', e => { if (e.target === md || e.target.id === 'mx') { try { history.replaceState(null, '', location.pathname + location.search); } catch (er) {} closeFicha(); } });
+  document.body.style.overflow = 'hidden';
+  const make = () => file ? Promise.resolve(file) : loadJsPdf().then(() => { if (!window.jspdf) throw 0; return buildPdf(o, m, when); }).then(x => file = x);
+  make().catch(() => {});
+  $('shDl').onclick = () => make().then(x => savePdf(x)).catch(() => toast('No se pudo generar el PDF.'));
+  if ($('shSh')) $('shSh').onclick = () => {
+    if (file && canShareFile(file)) { navigator.share({files: [file]}).catch(() => {}); return; }
+    make().then(x => navigator.share({files: [x]})).catch(e => { if (!e || e.name !== 'AbortError') toast('Toca otra vez para compartir el PDF.'); });
+  };
+}
+setTimeout(openShared, 0);
+window.addEventListener('hashchange', openShared);
 
 /* --------- ficha técnica --------- */
 function logoFor(code) {
