@@ -1467,7 +1467,7 @@ function fallbackShare(file, kind) {
 // navigator.share se llama en el mismo toque (iOS y Android exigen el gesto del usuario);
 // solo se comparte el archivo: con texto adjunto, WhatsApp en iOS a veces descarta el PDF.
 function doShare(file, kind) {
-  return navigator.share({files: [file]}).then(
+  return navigator.share(kind === 'mail' ? {files: [file], title: resumenTxt()} : {files: [file]}).then(
     () => note(kind === 'wa' ? 'PDF enviado a WhatsApp.' : 'PDF listo en tu correo.'),
     e => {
       if (e && e.name === 'AbortError') return;
@@ -1520,14 +1520,24 @@ function copyQuiet(txt) {
   try { if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(txt).catch(old); return true; } } catch (e) {}
   return old();
 }
+/* Enviar el PDF por WhatsApp o correo sin guardarlo: el menú de compartir del teléfono (o del computador)
+   recibe el archivo directo. Donde el navegador no comparte archivos, se envía el resumen como texto. */
+const FILE_SHARE = (() => { try { return !!(navigator.share && navigator.canShare && navigator.canShare({files: [new File(['%PDF'], 'pedido.pdf', {type: 'application/pdf'})]})); } catch (e) { return false; } })();
+if (FILE_SHARE) {
+  $('pdfWa').lastChild.textContent = 'Enviar PDF por WhatsApp';
+  $('pdfMail').lastChild.textContent = 'Enviar PDF por correo';
+  $('mailAlt').hidden = true;
+}
 $('pdfWa').addEventListener('click', e => {
   if (!Object.keys(order).length) { e.preventDefault(); return; }
+  if (FILE_SHARE) { e.preventDefault(); note('En el menú, elige WhatsApp y el contacto.'); sharePdf('wa'); return; }
   T('pdf', null, 'WhatsApp', Object.keys(order).length);
   const ok = copyQuiet(sendSummary(true));
   note(ok ? 'Elige el contacto en WhatsApp. Si no se abre, el pedido ya quedó copiado: pégalo en el chat.' : 'Elige el contacto en WhatsApp y envía el pedido.');
 });
 $('pdfMail').addEventListener('click', e => {
   if (!Object.keys(order).length) { e.preventDefault(); return; }
+  if (FILE_SHARE) { e.preventDefault(); note('En el menú, elige tu app de correo.'); sharePdf('mail'); return; }
   T('pdf', null, 'Correo', Object.keys(order).length);
   const ok = copyQuiet(sendSummary(false));
   if (ok) note('Si el correo no se abre, el pedido ya quedó copiado: pégalo en un correo nuevo.');
